@@ -4,7 +4,7 @@
 
 Proyecto académico orientado al diseño e implementación de un sistema de información para apoyar la gestión de productos, proveedores, compras, inventario y ventas de una empresa farmacéutica.
 
-La propuesta busca reemplazar el control manual del inventario mediante hojas de cálculo por una solución basada en una base de datos relacional, permitiendo mejorar la organización, integridad y trazabilidad de la información.
+La propuesta busca reemplazar el control manual del inventario mediante hojas de cálculo por una solución basada en una base de datos relacional, permitiendo mejorar la organización, integridad y trazabilidad de los datos.
 
 ## 🎯 Objetivo
 
@@ -53,11 +53,11 @@ El sistema considera las siguientes entidades:
 
 ## 🔄 Automatización
 
-Se implementan triggers para actualizar automáticamente el stock de los productos a partir de las operaciones de compra y venta.
+Se implementan triggers para actualizar automáticamente el stock a partir de las operaciones de compra y venta.
 
 ## 🔐 Seguridad
 
-El diseño considera mecanismos de control de acceso mediante perfiles y permisos de usuario, junto con principios de trazabilidad y protección de la información.
+El diseño considera mecanismos de control de acceso mediante perfiles y permisos de usuario, junto con principios de trazabilidad y protección de datos.
 
 ## 📷 Evidencias
 

@@ -56,15 +56,21 @@
 
 <table width="100%">
   <tr>
-    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/f1dfd803-20e3-4851-b6bc-1ff9639f0237"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Introduction to Modern AI</strong><br />5 oct 2026</a></td>
-    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/347ee1d0-3c2b-4bf4-ab5b-5b482e79c2f2"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Python Essentials 2</strong><br />9 sept 2026</a></td>
-    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/2ac74014-6e57-4edb-993e-4e77e7b80585"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Networking Devices and Initial Configuration</strong><br />8 ago 2026</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/users/marco-antonio-hernandez-riquelme/badges/credly"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>CCNA: Introduction to Networks</strong><br />23 nov 2026</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/20b058b6-1441-4606-bafa-7fb325d82fd4"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Computer Hardware Basics</strong><br />10 ago 2025</a></td>
     <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/932c9abb-25d4-4358-92b0-9c6bdf585dd4"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Introduction to Cybersecurity</strong><br />6 dic 2025</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/f1dfd803-20e3-4851-b6bc-1ff9639f0237"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Introduction to Modern AI</strong><br />5 oct 2026</a></td>
   </tr>
   <tr>
-    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/20b058b6-1441-4606-bafa-7fb325d82fd4"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Computer Hardware Basics</strong><br />10 ago 2025</a></td>
-    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/0532e0f6-3d5e-4c2b-9938-ffd021b995d8"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Python Essentials 1</strong><br />9 ago 2025</a></td>
     <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/58ea75d9-c0b1-49d0-95e1-9577d1b393b5"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>IT Essentials</strong><br />15 jun 2024</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/users/marco-antonio-hernandez-riquelme/badges/credly"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>IT Support Essentials</strong><br />23 nov 2026</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/users/marco-antonio-hernandez-riquelme/badges/credly"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Networking Devices and Initial Configuration</strong><br />8 ago 2026</a></td>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/0532e0f6-3d5e-4c2b-9938-ffd021b995d8"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Python Essentials 1</strong><br />9 ago 2025</a></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/347ee1d0-3c2b-4bf4-ab5b-5b482e79c2f2"><img src="https://img.shields.io/badge/Cisco-Insignia_verificable-1BA0D7?style=for-the-badge&logo=cisco&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>Python Essentials 2</strong><br />9 sep 2026</a></td>
+    <td width="25%"></td>
+    <td width="25%"></td>
     <td width="25%"></td>
   </tr>
 </table>

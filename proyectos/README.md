@@ -1,6 +1,6 @@
 # Proyectos
 
-Esta sección reúne proyectos académicos y personales desarrollados durante mi formación en Ingeniería en Informática, integrando programación, bases de datos, sistemas de información, arquitectura de sistemas e Inteligencia Artificial.
+Esta sección reúne proyectos académicos y personales desarrollados durante mi formación en Ingeniería en Informática, integrando programación, bases de datos, sistemas de información, arquitectura de software y transformación digital.
 
 ## Proyectos destacados
 
