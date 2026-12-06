@@ -14,7 +14,7 @@
 
 ## Perfil ejecutivo
 
-<p align="justify">Soy <strong>administrador de empresas</strong>, estudiante de <strong>Ingeniería en Informática en IACC</strong> y propietario de <strong>Inversiones G&amp;B</strong>. Mi experiencia reúne gestión empresarial, administración financiera, compras públicas y cumplimiento tributario y normativo. Actualmente amplío este perfil con formación en tecnologías de la información y desarrollo de soluciones digitales.</p>
+<p align="justify">Soy <strong>administrador de empresas</strong>, estudiante de <strong>Ingeniería en Informática en IACC</strong> y propietario de <strong>Inversiones G&amp;B</strong>. Mi experiencia reúne gestión empresarial, administración financiera, compras públicas y cumplimiento tributario y normativo. Actualmente amplio este perfil con formación en tecnologías de la información y desarrollo de soluciones digitales.</p>
 
 <p align="justify">Me interesa conectar los objetivos de negocio con herramientas tecnológicas para contribuir a procesos más eficientes, una mejor gestión de la información y decisiones bien fundamentadas. También participo en iniciativas de liderazgo sindical y comunitario.</p>
 
@@ -72,6 +72,15 @@
     <td width="25%"></td>
     <td width="25%"></td>
     <td width="25%"></td>
+  </tr>
+</table>
+
+### Amazon Web Services (AWS)
+
+<table width="100%">
+  <tr>
+    <td align="center" valign="top" width="25%"><a href="https://www.credly.com/badges/83309353-bb7e-46b7-8a22-0eca98041005/public_url"><img src="https://img.shields.io/badge/AWS-Insignia_verificable-232F3E?style=for-the-badge&logo=amazonaws&logoColor=white" alt="Verificar credencial en Credly" /><br /><strong>AWS Academy Graduate - Cloud Foundations - Training Badge</strong><br />5 dic 2026</a></td>
+    <td width="25%"></td><td width="25%"></td><td width="25%"></td>
   </tr>
 </table>
 
