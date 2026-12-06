@@ -4,6 +4,7 @@ import os
 import random
 import struct
 import time
+import tkinter as tk
 import turtle
 import wave
 
@@ -15,15 +16,13 @@ except ImportError:
 
 # --- Configuración inicial de la ventana ---
 pantalla = turtle.Screen()
-pantalla.title("Super Car Race — Interfaz Moderna | Desarrollado con Vibe Coding — Marco HR")
+pantalla.title("Super Car Race v2.0 | Desarrollado con Vibe Coding — Marco HR")
 pantalla.bgcolor("#14171f")
-pantalla.setup(width=840, height=660)
+pantalla.setup(width=860, height=700)
 pantalla.tracer(0)
 
-try:
-    pantalla.getcanvas().focus_set()
-except Exception:
-    pass
+canvas = pantalla.getcanvas()
+root = canvas.winfo_toplevel()
 
 # --- Paleta moderna ---
 COLOR_PAVIMENTO = "#1e232d"
@@ -43,12 +42,6 @@ PISTA_SUP = 235
 PISTA_INF = -265
 META_Y = 185
 
-# --- Geometría del botón Reiniciar (coordenadas del mundo turtle) ---
-BOTON_X = 285
-BOTON_Y = 290
-BOTON_ANCHO = 132
-BOTON_ALTO = 38
-
 # --- Diseño geométrico del auto ---
 diseno_auto = (
     (-10, -20), (-12, -20), (-12, -15), (-10, -15),
@@ -59,6 +52,167 @@ diseno_auto = (
     (10, -25),  (-10, -25),
 )
 pantalla.register_shape("auto_real", diseno_auto)
+
+# --- Motor de audio arcade (100% garantizado en Windows) ---
+audio_engine = "OFF"
+musica_silenciada = False
+sonido_bgm = None
+canal_bgm = None
+ruta_wav_respaldo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "musica_carrera.wav")
+
+
+def _generar_wav_arcade_bytes():
+    """Sintetiza un loop arcade de carreras (WAV 16-bit PCM) sin dependencias externas."""
+    sample_rate = 22050
+    # Notas en Hz (melodía rápida estilo retro racing)
+    notas = [
+        329.63, 392.00, 493.88, 659.25,
+        587.33, 493.88, 440.00, 392.00,
+        329.63, 392.00, 493.88, 587.33,
+        659.25, 587.33, 493.88, 392.00,
+    ]
+    duracion_nota = 0.16
+    muestras_por_nota = int(sample_rate * duracion_nota)
+    pcm = bytearray()
+
+    for freq in notas:
+        for i in range(muestras_por_nota):
+            t = i / sample_rate
+            # Envolvente suave para evitar chasquidos
+            env = min(1.0, i / 180.0) * min(1.0, (muestras_por_nota - i) / 250.0)
+            # Mezcla de onda senoidal + armónico suave (estilo chiptune limpio)
+            onda = (0.7 * math.sin(2.0 * math.pi * freq * t)) + (
+                0.3 * math.sin(2.0 * math.pi * (freq * 2.0) * t)
+            )
+            muestra = int(onda * 0.28 * env * 32767)
+            pcm += struct.pack("<h", muestra)
+
+    wav_buffer = io.BytesIO()
+    with wave.open(wav_buffer, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(bytes(pcm))
+    return wav_buffer.getvalue()
+
+
+def iniciar_audio():
+    global audio_engine, sonido_bgm, canal_bgm
+    wav_bytes = _generar_wav_arcade_bytes()
+
+    # Intento 1: pygame.mixer.Sound (control preciso de volumen y pausa)
+    if PYGAME_DISPONIBLE:
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
+            sonido_bgm = pygame.mixer.Sound(io.BytesIO(wav_bytes))
+            sonido_bgm.set_volume(0.55)
+            canal_bgm = sonido_bgm.play(loops=-1)
+            audio_engine = "PYGAME"
+            print("[AUDIO OK] Reproduciendo música arcade con pygame.")
+            return
+        except Exception as exc:
+            print(f"[AUDIO WARN] pygame falló ({exc}), intentando winsound...")
+
+    # Intento 2: Respaldo nativo de Windows (winsound)
+    if os.name == "nt":
+        try:
+            import winsound
+            with open(ruta_wav_respaldo, "wb") as f:
+                f.write(wav_bytes)
+            winsound.PlaySound(
+                ruta_wav_respaldo,
+                winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP,
+            )
+            audio_engine = "WINSOUND"
+            print("[AUDIO OK] Reproduciendo música arcade con winsound.")
+            return
+        except Exception as exc:
+            print(f"[AUDIO ERROR] winsound falló: {exc}")
+
+    audio_engine = "OFF"
+
+
+def alternar_musica():
+    global musica_silenciada
+    if audio_engine == "OFF":
+        return
+
+    if audio_engine == "PYGAME" and canal_bgm is not None:
+        if not musica_silenciada:
+            canal_bgm.pause()
+            musica_silenciada = True
+        else:
+            canal_bgm.unpause()
+            musica_silenciada = False
+    elif audio_engine == "WINSOUND" and os.name == "nt":
+        import winsound
+        if not musica_silenciada:
+            winsound.PlaySound(None, winsound.SND_PURGE)
+            musica_silenciada = True
+        else:
+            winsound.PlaySound(
+                ruta_wav_respaldo,
+                winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP,
+            )
+            musica_silenciada = False
+
+    btn_musica.config(
+        text="🔇 MÚSICA: OFF" if musica_silenciada else "🔊 MÚSICA: ON",
+        bg="#334155" if musica_silenciada else "#0f766e",
+    )
+    canvas.focus_set()
+
+
+# --- Barra superior nativa Tkinter (Siempre visible, incluso maximizado) ---
+barra_superior = tk.Frame(root, bg="#0b0f17", padx=14, pady=8, highlightbackground="#273043", highlightthickness=1)
+primer_hijo = root.winfo_children()[0] if root.winfo_children() else None
+if primer_hijo and primer_hijo is not barra_superior:
+    barra_superior.pack(side="top", fill="x", before=primer_hijo)
+else:
+    barra_superior.pack(side="top", fill="x")
+
+tk.Label(
+    barra_superior,
+    text="🏎️ SUPER CAR RACE v2.0",
+    font=("Segoe UI", 11, "bold"),
+    bg="#0b0f17",
+    fg=COLOR_ACENTO,
+).pack(side="left")
+
+btn_reiniciar = tk.Button(
+    barra_superior,
+    text="↻ REINICIAR (Espacio)",
+    font=("Segoe UI", 10, "bold"),
+    bg="#2563eb",
+    fg="#ffffff",
+    activebackground="#1d4ed8",
+    activeforeground="#ffffff",
+    relief="flat",
+    padx=14,
+    pady=4,
+    cursor="hand2",
+    takefocus=0,
+    command=lambda: reiniciar_juego(),
+)
+btn_reiniciar.pack(side="right", padx=(8, 0))
+
+btn_musica = tk.Button(
+    barra_superior,
+    text="🔊 MÚSICA: ON",
+    font=("Segoe UI", 10, "bold"),
+    bg="#0f766e",
+    fg="#ffffff",
+    activebackground="#115e59",
+    activeforeground="#ffffff",
+    relief="flat",
+    padx=12,
+    pady=4,
+    cursor="hand2",
+    takefocus=0,
+    command=alternar_musica,
+)
+btn_musica.pack(side="right")
 
 # --- Dibujo estático de pista, HUD y pie de página ---
 escenario = turtle.Turtle()
@@ -91,8 +245,8 @@ def dibujar_rectangulo(t, x, y, ancho, alto, color_relleno, color_borde=None, gr
 def construir_escenario():
     escenario.clear()
 
-    # Barra superior HUD
-    dibujar_rectangulo(escenario, -420, 250, 840, 80, COLOR_HUD_BG, "#273043", 2)
+    # Barra HUD del canvas
+    dibujar_rectangulo(escenario, -420, 250, 840, 75, COLOR_HUD_BG, "#273043", 2)
 
     # Pie de página
     dibujar_rectangulo(escenario, -420, -330, 840, 40, COLOR_HUD_BG, "#273043", 1)
@@ -146,7 +300,7 @@ def construir_escenario():
     escenario.goto(PISTA_DER - 52, META_Y + 30)
     escenario.write("META", align="left", font=("Segoe UI", 9, "bold"))
 
-    # Pie fijo solicitado
+    # Pie fijo
     escenario.pencolor(COLOR_MUTED)
     escenario.goto(0, -317)
     escenario.write(
@@ -158,121 +312,13 @@ def construir_escenario():
     escenario.pencolor("#64748b")
     escenario.goto(0, -284)
     escenario.write(
-        "Flechas: conducir  •  Espacio / Botón: reiniciar  •  M: música",
+        "Flechas: conducir  •  Espacio / Botón superior: reiniciar  •  M: música",
         align="center",
         font=("Segoe UI", 9, "normal"),
     )
 
 
 construir_escenario()
-
-# --- Música MIDI con pygame + respaldo de audio sintetizado ---
-modo_audio = "OFF"  # "MIDI", "SYNTH" o "OFF"
-musica_silenciada = False
-canal_synth = None
-sonido_synth = None
-
-
-def _generar_midi_base(ruta_mid):
-    eventos = bytearray()
-    secuencia_notas = [72, 76, 79, 84, 79, 76, 74, 79, 72, 76, 79, 81, 79, 76, 74, 72]
-    for nota in secuencia_notas:
-        eventos += b"\x00\x90" + bytes([nota, 85])
-        eventos += b"\x78\x80" + bytes([nota, 0])
-    eventos += b"\x00\xff\x2f\x00"
-
-    header_chunk = b"MThd" + struct.pack(">IHHH", 6, 0, 1, 120)
-    track_chunk = b"MTrk" + struct.pack(">I", len(eventos)) + bytes(eventos)
-
-    with open(ruta_mid, "wb") as f:
-        f.write(header_chunk + track_chunk)
-
-
-def _crear_loop_sintetizado():
-    """Genera un loop WAV en memoria por si el sistema no sintetiza archivos .mid en pygame."""
-    sample_rate = 22050
-    # Frecuencias (Hz) de una melodía arcade corta
-    frecuencias = [523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 783.99]
-    duracion_nota = 0.18
-    muestras_por_nota = int(sample_rate * duracion_nota)
-    buffer_pcm = bytearray()
-
-    for freq in frecuencias:
-        for i in range(muestras_por_nota):
-            t = i / sample_rate
-            # Envolvente suave para evitar clics
-            envolvente = min(1.0, i / 200.0) * min(1.0, (muestras_por_nota - i) / 200.0)
-            onda = math.sin(2.0 * math.pi * freq * t)
-            valor = int(onda * 0.18 * envolvente * 32767)
-            buffer_pcm += struct.pack("<h", valor)
-
-    wav_io = io.BytesIO()
-    with wave.open(wav_io, "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(sample_rate)
-        wf.writeframes(bytes(buffer_pcm))
-    wav_io.seek(0)
-    return pygame.mixer.Sound(wav_io)
-
-
-def iniciar_musica_midi(archivo_mid="musica_carrera.mid"):
-    global modo_audio, sonido_synth, canal_synth
-    if not PYGAME_DISPONIBLE:
-        modo_audio = "OFF"
-        return
-
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    ruta_mid = os.path.join(base_dir, archivo_mid)
-
-    if not os.path.exists(ruta_mid):
-        otros_mid = [f for f in os.listdir(base_dir) if f.lower().endswith(".mid")]
-        if otros_mid:
-            ruta_mid = os.path.join(base_dir, otros_mid[0])
-        else:
-            _generar_midi_base(ruta_mid)
-
-    try:
-        if not pygame.mixer.get_init():
-            pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
-        pygame.mixer.music.load(ruta_mid)
-        pygame.mixer.music.set_volume(0.6)
-        pygame.mixer.music.play(-1)
-        # En algunos equipos Windows pygame no reproduce .mid sin SoundFont; activamos loop sintetizado de respaldo
-        sonido_synth = _crear_loop_sintetizado()
-        canal_synth = sonido_synth.play(loops=-1)
-        modo_audio = "MIDI+LOOP"
-    except Exception:
-        try:
-            if not pygame.mixer.get_init():
-                pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
-            sonido_synth = _crear_loop_sintetizado()
-            canal_synth = sonido_synth.play(loops=-1)
-            modo_audio = "LOOP"
-        except Exception:
-            modo_audio = "OFF"
-
-
-def alternar_musica():
-    global musica_silenciada
-    if not PYGAME_DISPONIBLE or modo_audio == "OFF":
-        return
-    try:
-        if not musica_silenciada:
-            pygame.mixer.music.pause()
-            if canal_synth is not None:
-                canal_synth.pause()
-            musica_silenciada = True
-        else:
-            pygame.mixer.music.unpause()
-            if canal_synth is not None:
-                canal_synth.unpause()
-            musica_silenciada = False
-        actualizar_hud()
-        pantalla.update()
-    except Exception:
-        pass
-
 
 # --- Estado del juego ---
 puntos_vuelta = 0
@@ -300,29 +346,21 @@ hud.speed(0)
 hud.hideturtle()
 hud.penup()
 
-# --- Cartel central de choque / reinicio / conteo ---
+# --- Cartel central ---
 cartel = turtle.Turtle()
 cartel.speed(0)
 cartel.hideturtle()
 cartel.penup()
-
-# --- Botón visual dibujado con turtle ---
-boton_dibujo = turtle.Turtle()
-boton_dibujo.speed(0)
-boton_dibujo.hideturtle()
-boton_dibujo.penup()
 
 
 def reproducir_sonido_choque():
     if os.name == "nt":
         import winsound
         try:
-            winsound.Beep(520, 90)
-            winsound.Beep(280, 180)
+            winsound.Beep(480, 80)
+            winsound.Beep(240, 160)
         except Exception:
             pass
-    else:
-        os.system('printf "\\a"')
 
 
 def formatear_tiempo(segundos):
@@ -342,48 +380,39 @@ def actualizar_hud():
         transcurrido = tiempo_final - tiempo_inicio
 
     mejor_txt = f"{mejor_vuelta:.1f}s" if mejor_vuelta is not None else "--"
-    estado_audio = "AUDIO: OFF" if musica_silenciada else f"AUDIO: {modo_audio}"
-
-    hud.pencolor(COLOR_ACENTO)
-    hud.goto(-395, 293)
-    hud.write("SUPER CAR RACE", align="left", font=("Segoe UI", 13, "bold"))
-
-    hud.pencolor(COLOR_MUTED)
-    hud.goto(-395, 266)
-    hud.write(f"Módulo Carrera • {estado_audio}", align="left", font=("Segoe UI", 9, "normal"))
 
     hud.pencolor(COLOR_TEXTO)
-    hud.goto(-195, 282)
-    hud.write(f"VUELTAS: {puntos_vuelta}", align="left", font=("Segoe UI", 11, "bold"))
+    hud.goto(-340, 278)
+    hud.write(f"VUELTAS: {puntos_vuelta}", align="left", font=("Segoe UI", 12, "bold"))
 
-    hud.goto(-75, 282)
-    hud.write(f"TIEMPO: {formatear_tiempo(transcurrido)}", align="left", font=("Segoe UI", 11, "bold"))
+    hud.goto(-90, 278)
+    hud.write(f"TIEMPO: {formatear_tiempo(transcurrido)}", align="left", font=("Segoe UI", 12, "bold"))
 
     hud.pencolor("#34d399")
-    hud.goto(55, 282)
-    hud.write(f"MEJOR: {mejor_txt}", align="left", font=("Segoe UI", 11, "bold"))
+    hud.goto(150, 278)
+    hud.write(f"MEJOR VUELTA: {mejor_txt}", align="left", font=("Segoe UI", 12, "bold"))
 
 
 # --- Controles ---
 velocidad_jugador = 24
 
 
-def mover_izquierda():
+def mover_izquierda(event=None):
     if juego_activo and not en_conteo and jugador.xcor() > PISTA_IZQ + 22:
         jugador.setx(jugador.xcor() - velocidad_jugador)
 
 
-def mover_derecha():
+def mover_derecha(event=None):
     if juego_activo and not en_conteo and jugador.xcor() < PISTA_DER - 22:
         jugador.setx(jugador.xcor() + velocidad_jugador)
 
 
-def mover_arriba():
+def mover_arriba(event=None):
     if juego_activo and not en_conteo and jugador.ycor() < PISTA_SUP - 24:
         jugador.sety(jugador.ycor() + velocidad_jugador)
 
 
-def mover_abajo():
+def mover_abajo(event=None):
     if juego_activo and not en_conteo and jugador.ycor() > PISTA_INF + 26:
         jugador.sety(jugador.ycor() - velocidad_jugador)
 
@@ -429,7 +458,7 @@ def iniciar_conteo_123(token_ronda):
 
         if indice < len(secuencia):
             mostrar_conteo_visual(secuencia[indice])
-            pantalla.ontimer(lambda: paso(indice + 1), 700)
+            pantalla.ontimer(lambda: paso(indice + 1), 650)
         else:
             cartel.clear()
             en_conteo = False
@@ -451,10 +480,10 @@ def preparar_nueva_carrera():
     token_actual = ronda_id
 
     try:
-        pantalla.getcanvas().focus_set()
+        root.focus_force()
+        canvas.focus_set()
     except Exception:
         pass
-    pantalla.listen()
 
     cartel.clear()
     puntos_vuelta = 0
@@ -491,56 +520,40 @@ def mostrar_cartel_choque():
     cartel.pencolor(COLOR_ACENTO)
     cartel.goto(0, -42)
     cartel.write(
-        "Pulsa [ESPACIO] o [↻ REINICIAR] para correr de nuevo",
+        "Pulsa [ESPACIO] o [↻ REINICIAR] arriba",
         align="center",
-        font=("Segoe UI", 10, "normal"),
+        font=("Segoe UI", 11, "bold"),
     )
 
 
-def reiniciar_juego():
+def reiniciar_juego(event=None):
     preparar_nueva_carrera()
 
 
-def dibujar_boton_reiniciar():
-    boton_dibujo.clear()
-    mitad_w = BOTON_ANCHO / 2
-    mitad_h = BOTON_ALTO / 2
-
-    dibujar_rectangulo(
-        boton_dibujo,
-        BOTON_X - mitad_w,
-        BOTON_Y - mitad_h,
-        BOTON_ANCHO,
-        BOTON_ALTO,
-        "#2563eb",
-        "#60a5fa",
-        2,
-    )
-    boton_dibujo.pencolor("#ffffff")
-    boton_dibujo.goto(BOTON_X, BOTON_Y - 8)
-    boton_dibujo.write("↻ REINICIAR", align="center", font=("Segoe UI", 10, "bold"))
+def al_cerrar():
+    if audio_engine == "PYGAME":
+        try:
+            pygame.mixer.quit()
+        except Exception:
+            pass
+    elif audio_engine == "WINSOUND" and os.name == "nt":
+        try:
+            import winsound
+            winsound.PlaySound(None, winsound.SND_PURGE)
+        except Exception:
+            pass
+    root.destroy()
 
 
-def manejar_clic_pantalla(px, py):
-    mitad_w = BOTON_ANCHO / 2
-    mitad_h = BOTON_ALTO / 2
-    if (BOTON_X - mitad_w <= px <= BOTON_X + mitad_w) and (BOTON_Y - mitad_h <= py <= BOTON_Y + mitad_h):
-        reiniciar_juego()
-
-
-dibujar_boton_reiniciar()
-iniciar_musica_midi()
-
-pantalla.listen()
-pantalla.onclick(manejar_clic_pantalla)
-pantalla.onkeypress(mover_izquierda, "Left")
-pantalla.onkeypress(mover_derecha, "Right")
-pantalla.onkeypress(mover_arriba, "Up")
-pantalla.onkeypress(mover_abajo, "Down")
-pantalla.onkeypress(reiniciar_juego, "space")
-pantalla.onkeypress(reiniciar_juego, "Space")
-pantalla.onkeypress(alternar_musica, "m")
-pantalla.onkeypress(alternar_musica, "M")
+# --- Vinculación global de teclado (a prueba de pérdida de foco) ---
+root.bind_all("<Left>", mover_izquierda)
+root.bind_all("<Right>", mover_derecha)
+root.bind_all("<Up>", mover_arriba)
+root.bind_all("<Down>", mover_abajo)
+root.bind_all("<space>", reiniciar_juego)
+root.bind_all("<KeyPress-m>", lambda e: alternar_musica())
+root.bind_all("<KeyPress-M>", lambda e: alternar_musica())
+root.protocol("WM_DELETE_WINDOW", al_cerrar)
 
 
 def bucle_principal(token_ronda):
@@ -579,5 +592,7 @@ def bucle_principal(token_ronda):
     pantalla.ontimer(lambda: bucle_principal(token_ronda), 20)
 
 
+print("[OK] Iniciando Super Car Race v2.0...")
+iniciar_audio()
 preparar_nueva_carrera()
 pantalla.mainloop()
