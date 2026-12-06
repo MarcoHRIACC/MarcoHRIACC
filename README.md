@@ -125,3 +125,9 @@
 
 <p align="center"><sub>Gestión · Tecnología · Mejora continua</sub></p>
 <p align="center"><strong>Caldera · Atacama · Chile</strong></p>
+
+## Captura
+![Super Car Race](./captura_carrera.png)
+
+## Captura
+![Super Car Race](./captura_carrera.png)
