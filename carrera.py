@@ -53,7 +53,7 @@ diseno_auto = (
 )
 pantalla.register_shape("auto_real", diseno_auto)
 
-# --- Motor de audio arcade (100% garantizado en Windows) ---
+# --- Motor de audio arcade ---
 audio_engine = "OFF"
 musica_silenciada = False
 sonido_bgm = None
@@ -62,9 +62,7 @@ ruta_wav_respaldo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mu
 
 
 def _generar_wav_arcade_bytes():
-    """Sintetiza un loop arcade de carreras (WAV 16-bit PCM) sin dependencias externas."""
     sample_rate = 22050
-    # Notas en Hz (melodía rápida estilo retro racing)
     notas = [
         329.63, 392.00, 493.88, 659.25,
         587.33, 493.88, 440.00, 392.00,
@@ -78,9 +76,7 @@ def _generar_wav_arcade_bytes():
     for freq in notas:
         for i in range(muestras_por_nota):
             t = i / sample_rate
-            # Envolvente suave para evitar chasquidos
             env = min(1.0, i / 180.0) * min(1.0, (muestras_por_nota - i) / 250.0)
-            # Mezcla de onda senoidal + armónico suave (estilo chiptune limpio)
             onda = (0.7 * math.sin(2.0 * math.pi * freq * t)) + (
                 0.3 * math.sin(2.0 * math.pi * (freq * 2.0) * t)
             )
@@ -100,7 +96,6 @@ def iniciar_audio():
     global audio_engine, sonido_bgm, canal_bgm
     wav_bytes = _generar_wav_arcade_bytes()
 
-    # Intento 1: pygame.mixer.Sound (control preciso de volumen y pausa)
     if PYGAME_DISPONIBLE:
         try:
             if not pygame.mixer.get_init():
@@ -109,12 +104,11 @@ def iniciar_audio():
             sonido_bgm.set_volume(0.55)
             canal_bgm = sonido_bgm.play(loops=-1)
             audio_engine = "PYGAME"
-            print("[AUDIO OK] Reproduciendo música arcade con pygame.")
+            print("[AUDIO OK] Reproduciendo musica arcade con pygame.")
             return
         except Exception as exc:
-            print(f"[AUDIO WARN] pygame falló ({exc}), intentando winsound...")
+            print(f"[AUDIO WARN] pygame fallo ({exc}), intentando winsound...")
 
-    # Intento 2: Respaldo nativo de Windows (winsound)
     if os.name == "nt":
         try:
             import winsound
@@ -125,10 +119,10 @@ def iniciar_audio():
                 winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP,
             )
             audio_engine = "WINSOUND"
-            print("[AUDIO OK] Reproduciendo música arcade con winsound.")
+            print("[AUDIO OK] Reproduciendo musica arcade con winsound.")
             return
         except Exception as exc:
-            print(f"[AUDIO ERROR] winsound falló: {exc}")
+            print(f"[AUDIO ERROR] winsound fallo: {exc}")
 
     audio_engine = "OFF"
 
@@ -164,7 +158,7 @@ def alternar_musica():
     canvas.focus_set()
 
 
-# --- Barra superior nativa Tkinter (Siempre visible, incluso maximizado) ---
+# --- Barra superior nativa Tkinter ---
 barra_superior = tk.Frame(root, bg="#0b0f17", padx=14, pady=8, highlightbackground="#273043", highlightthickness=1)
 primer_hijo = root.winfo_children()[0] if root.winfo_children() else None
 if primer_hijo and primer_hijo is not barra_superior:
@@ -244,14 +238,8 @@ def dibujar_rectangulo(t, x, y, ancho, alto, color_relleno, color_borde=None, gr
 
 def construir_escenario():
     escenario.clear()
-
-    # Barra HUD del canvas
     dibujar_rectangulo(escenario, -420, 250, 840, 75, COLOR_HUD_BG, "#273043", 2)
-
-    # Pie de página
     dibujar_rectangulo(escenario, -420, -330, 840, 40, COLOR_HUD_BG, "#273043", 1)
-
-    # Pavimento principal de la pista
     dibujar_rectangulo(
         escenario,
         PISTA_IZQ,
@@ -260,12 +248,9 @@ def construir_escenario():
         PISTA_SUP - PISTA_INF,
         COLOR_PAVIMENTO,
     )
-
-    # Bordes laterales
     dibujar_rectangulo(escenario, PISTA_IZQ - 10, PISTA_INF, 10, PISTA_SUP - PISTA_INF, COLOR_BORDE)
     dibujar_rectangulo(escenario, PISTA_DER, PISTA_INF, 10, PISTA_SUP - PISTA_INF, COLOR_BORDE)
 
-    # Líneas divisorias de 4 carriles
     ancho_carril = (PISTA_DER - PISTA_IZQ) / 4
     escenario.pencolor(COLOR_CARRIL)
     escenario.pensize(2)
@@ -279,7 +264,6 @@ def construir_escenario():
             escenario.penup()
             y_actual += 42
 
-    # Línea de meta a cuadros
     cuadro = 14
     x_meta = PISTA_IZQ
     while x_meta < PISTA_DER:
@@ -300,7 +284,6 @@ def construir_escenario():
     escenario.goto(PISTA_DER - 52, META_Y + 30)
     escenario.write("META", align="left", font=("Segoe UI", 9, "bold"))
 
-    # Pie fijo
     escenario.pencolor(COLOR_MUTED)
     escenario.goto(0, -317)
     escenario.write(
@@ -331,7 +314,6 @@ ronda_id = 0
 tiempo_final = time.time()
 obstaculos = []
 
-# --- Jugador ---
 jugador = turtle.Turtle()
 jugador.speed(0)
 jugador.shape("auto_real")
@@ -340,13 +322,11 @@ jugador.penup()
 jugador.goto(0, -210)
 jugador.setheading(90)
 
-# --- Marcador HUD ---
 hud = turtle.Turtle()
 hud.speed(0)
 hud.hideturtle()
 hud.penup()
 
-# --- Cartel central ---
 cartel = turtle.Turtle()
 cartel.speed(0)
 cartel.hideturtle()
@@ -393,7 +373,6 @@ def actualizar_hud():
     hud.write(f"MEJOR VUELTA: {mejor_txt}", align="left", font=("Segoe UI", 12, "bold"))
 
 
-# --- Controles ---
 velocidad_jugador = 24
 
 
@@ -545,7 +524,6 @@ def al_cerrar():
     root.destroy()
 
 
-# --- Vinculación global de teclado (a prueba de pérdida de foco) ---
 root.bind_all("<Left>", mover_izquierda)
 root.bind_all("<Right>", mover_derecha)
 root.bind_all("<Up>", mover_arriba)
