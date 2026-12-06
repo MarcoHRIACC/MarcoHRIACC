@@ -1,8 +1,11 @@
+import io
+import math
 import os
 import random
 import struct
 import time
 import turtle
+import wave
 
 try:
     import pygame
@@ -39,6 +42,12 @@ PISTA_DER = 350
 PISTA_SUP = 235
 PISTA_INF = -265
 META_Y = 185
+
+# --- Geometría del botón Reiniciar (coordenadas del mundo turtle) ---
+BOTON_X = 285
+BOTON_Y = 290
+BOTON_ANCHO = 132
+BOTON_ALTO = 38
 
 # --- Diseño geométrico del auto ---
 diseno_auto = (
@@ -149,7 +158,7 @@ def construir_escenario():
     escenario.pencolor("#64748b")
     escenario.goto(0, -284)
     escenario.write(
-        "Flechas: conducir  •  Espacio / Botón: reiniciar  •  M: música MIDI",
+        "Flechas: conducir  •  Espacio / Botón: reiniciar  •  M: música",
         align="center",
         font=("Segoe UI", 9, "normal"),
     )
@@ -157,13 +166,14 @@ def construir_escenario():
 
 construir_escenario()
 
-# --- Música MIDI con pygame ---
-musica_activa = False
+# --- Música MIDI con pygame + respaldo de audio sintetizado ---
+modo_audio = "OFF"  # "MIDI", "SYNTH" o "OFF"
 musica_silenciada = False
+canal_synth = None
+sonido_synth = None
 
 
 def _generar_midi_base(ruta_mid):
-    """Genera un archivo MIDI (.mid) base si no existe un archivo propio en la carpeta."""
     eventos = bytearray()
     secuencia_notas = [72, 76, 79, 84, 79, 76, 74, 79, 72, 76, 79, 81, 79, 76, 74, 72]
     for nota in secuencia_notas:
@@ -178,15 +188,43 @@ def _generar_midi_base(ruta_mid):
         f.write(header_chunk + track_chunk)
 
 
+def _crear_loop_sintetizado():
+    """Genera un loop WAV en memoria por si el sistema no sintetiza archivos .mid en pygame."""
+    sample_rate = 22050
+    # Frecuencias (Hz) de una melodía arcade corta
+    frecuencias = [523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 783.99]
+    duracion_nota = 0.18
+    muestras_por_nota = int(sample_rate * duracion_nota)
+    buffer_pcm = bytearray()
+
+    for freq in frecuencias:
+        for i in range(muestras_por_nota):
+            t = i / sample_rate
+            # Envolvente suave para evitar clics
+            envolvente = min(1.0, i / 200.0) * min(1.0, (muestras_por_nota - i) / 200.0)
+            onda = math.sin(2.0 * math.pi * freq * t)
+            valor = int(onda * 0.18 * envolvente * 32767)
+            buffer_pcm += struct.pack("<h", valor)
+
+    wav_io = io.BytesIO()
+    with wave.open(wav_io, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(bytes(buffer_pcm))
+    wav_io.seek(0)
+    return pygame.mixer.Sound(wav_io)
+
+
 def iniciar_musica_midi(archivo_mid="musica_carrera.mid"):
-    global musica_activa
+    global modo_audio, sonido_synth, canal_synth
     if not PYGAME_DISPONIBLE:
+        modo_audio = "OFF"
         return
 
     base_dir = os.path.dirname(os.path.abspath(__file__))
     ruta_mid = os.path.join(base_dir, archivo_mid)
 
-    # Si no existe musica_carrera.mid, usa cualquier otro .mid en la carpeta o genera uno base
     if not os.path.exists(ruta_mid):
         otros_mid = [f for f in os.listdir(base_dir) if f.lower().endswith(".mid")]
         if otros_mid:
@@ -196,25 +234,39 @@ def iniciar_musica_midi(archivo_mid="musica_carrera.mid"):
 
     try:
         if not pygame.mixer.get_init():
-            pygame.mixer.init()
+            pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
         pygame.mixer.music.load(ruta_mid)
-        pygame.mixer.music.set_volume(0.45)
+        pygame.mixer.music.set_volume(0.6)
         pygame.mixer.music.play(-1)
-        musica_activa = True
+        # En algunos equipos Windows pygame no reproduce .mid sin SoundFont; activamos loop sintetizado de respaldo
+        sonido_synth = _crear_loop_sintetizado()
+        canal_synth = sonido_synth.play(loops=-1)
+        modo_audio = "MIDI+LOOP"
     except Exception:
-        musica_activa = False
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
+            sonido_synth = _crear_loop_sintetizado()
+            canal_synth = sonido_synth.play(loops=-1)
+            modo_audio = "LOOP"
+        except Exception:
+            modo_audio = "OFF"
 
 
 def alternar_musica():
     global musica_silenciada
-    if not PYGAME_DISPONIBLE or not musica_activa:
+    if not PYGAME_DISPONIBLE or modo_audio == "OFF":
         return
     try:
         if not musica_silenciada:
             pygame.mixer.music.pause()
+            if canal_synth is not None:
+                canal_synth.pause()
             musica_silenciada = True
         else:
             pygame.mixer.music.unpause()
+            if canal_synth is not None:
+                canal_synth.unpause()
             musica_silenciada = False
         actualizar_hud()
         pantalla.update()
@@ -254,15 +306,11 @@ cartel.speed(0)
 cartel.hideturtle()
 cartel.penup()
 
-# --- Botón visual clicable dibujado con turtle ---
+# --- Botón visual dibujado con turtle ---
 boton_dibujo = turtle.Turtle()
 boton_dibujo.speed(0)
 boton_dibujo.hideturtle()
 boton_dibujo.penup()
-
-boton_hit = turtle.Turtle()
-boton_hit.speed(0)
-boton_hit.penup()
 
 
 def reproducir_sonido_choque():
@@ -294,25 +342,25 @@ def actualizar_hud():
         transcurrido = tiempo_final - tiempo_inicio
 
     mejor_txt = f"{mejor_vuelta:.1f}s" if mejor_vuelta is not None else "--"
-    estado_midi = "MIDI: OFF" if musica_silenciada else ("MIDI: ON" if musica_activa else "MIDI: --")
+    estado_audio = "AUDIO: OFF" if musica_silenciada else f"AUDIO: {modo_audio}"
 
     hud.pencolor(COLOR_ACENTO)
     hud.goto(-395, 293)
-    hud.write("SUPER CAR RACE", align="left", font=("Segoe UI", 14, "bold"))
+    hud.write("SUPER CAR RACE", align="left", font=("Segoe UI", 13, "bold"))
 
     hud.pencolor(COLOR_MUTED)
     hud.goto(-395, 266)
-    hud.write(f"Módulo Carrera • {estado_midi}", align="left", font=("Segoe UI", 9, "normal"))
+    hud.write(f"Módulo Carrera • {estado_audio}", align="left", font=("Segoe UI", 9, "normal"))
 
     hud.pencolor(COLOR_TEXTO)
-    hud.goto(-165, 282)
+    hud.goto(-195, 282)
     hud.write(f"VUELTAS: {puntos_vuelta}", align="left", font=("Segoe UI", 11, "bold"))
 
-    hud.goto(-30, 282)
+    hud.goto(-75, 282)
     hud.write(f"TIEMPO: {formatear_tiempo(transcurrido)}", align="left", font=("Segoe UI", 11, "bold"))
 
     hud.pencolor("#34d399")
-    hud.goto(105, 282)
+    hud.goto(55, 282)
     hud.write(f"MEJOR: {mejor_txt}", align="left", font=("Segoe UI", 11, "bold"))
 
 
@@ -453,48 +501,38 @@ def reiniciar_juego():
     preparar_nueva_carrera()
 
 
-def crear_boton_reiniciar():
-    x_centro = 335
-    y_centro = 290
-    ancho = 136
-    alto = 40
-    mitad_w = ancho / 2
-    mitad_h = alto / 2
+def dibujar_boton_reiniciar():
+    boton_dibujo.clear()
+    mitad_w = BOTON_ANCHO / 2
+    mitad_h = BOTON_ALTO / 2
 
     dibujar_rectangulo(
         boton_dibujo,
-        x_centro - mitad_w,
-        y_centro - mitad_h,
-        ancho,
-        alto,
+        BOTON_X - mitad_w,
+        BOTON_Y - mitad_h,
+        BOTON_ANCHO,
+        BOTON_ALTO,
         "#2563eb",
         "#60a5fa",
         2,
     )
     boton_dibujo.pencolor("#ffffff")
-    boton_dibujo.goto(x_centro, y_centro - 8)
+    boton_dibujo.goto(BOTON_X, BOTON_Y - 8)
     boton_dibujo.write("↻ REINICIAR", align="center", font=("Segoe UI", 10, "bold"))
 
-    # Área clicable transparente sobre el botón
-    boton_hit.shape("square")
-    boton_hit.shapesize(stretch_wid=alto / 20, stretch_len=ancho / 20)
-    boton_hit.goto(x_centro, y_centro)
-    try:
-        boton_hit.getturtle()._drawing.set_alpha(0.0)
-    except Exception:
-        boton_hit.color("#2563eb")
 
-    def _clic_boton(px, py):
-        if (x_centro - mitad_w <= px <= x_centro + mitad_w) and (y_centro - mitad_h <= py <= y_centro + mitad_h):
-            reiniciar_juego()
-
-    boton_hit.onclick(_clic_boton)
+def manejar_clic_pantalla(px, py):
+    mitad_w = BOTON_ANCHO / 2
+    mitad_h = BOTON_ALTO / 2
+    if (BOTON_X - mitad_w <= px <= BOTON_X + mitad_w) and (BOTON_Y - mitad_h <= py <= BOTON_Y + mitad_h):
+        reiniciar_juego()
 
 
-crear_boton_reiniciar()
+dibujar_boton_reiniciar()
 iniciar_musica_midi()
 
 pantalla.listen()
+pantalla.onclick(manejar_clic_pantalla)
 pantalla.onkeypress(mover_izquierda, "Left")
 pantalla.onkeypress(mover_derecha, "Right")
 pantalla.onkeypress(mover_arriba, "Up")
