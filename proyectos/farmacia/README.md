@@ -69,4 +69,4 @@ Proyecto desarrollado como parte de la formación de **Ingeniería en Informáti
 
 ## 👤 Autor
 
-**Marco Hernández Riquelme**
+**Marco A. Hernández Riquelme**
