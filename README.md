@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://capsule-render.vercel.app/api?type=waving&height=220&color=0:0f172a,55:164e63,100:0e7490&text=Marco%20Hern%C3%A1ndez%20Riquelme&fontSize=38&fontColor=ffffff&animation=fadeIn" alt="Marco A. Hernández Riquelme" />
-</p>
+</p> 
 
 <p align="center"><strong>Administración de empresas · Ingeniería en Informática · Transformación digital</strong></p>
 
